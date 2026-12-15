@@ -1,0 +1,7 @@
+node_modules/
+dist/
+notes_storeage/
+.impeccable/
+*.log
+.DS_Store
+Thumbs.db

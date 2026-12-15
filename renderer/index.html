@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file: https: http:; connect-src 'none'; object-src 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>Notes</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Sidebar -->
+    <aside id="sidebar">
+      <div class="sb-top drag"></div>
+      <nav class="sb-nav" id="sb-nav">
+        <button class="sb-item" data-view="all"><span class="sb-ico" data-icon="note"></span><span class="sb-label">All Notes</span><span class="sb-count" id="count-all"></span></button>
+        <button class="sb-item" data-view="pinned"><span class="sb-ico" data-icon="pin"></span><span class="sb-label">Pinned</span><span class="sb-count" id="count-pinned"></span></button>
+        <div class="sb-heading"><span>Folders</span><button id="add-folder" class="icon-btn tiny" title="New folder" data-icon="plus"></button></div>
+        <div id="folder-list"></div>
+      </nav>
+      <div class="sb-foot">
+        <button id="open-root" class="sb-link" title="Show the notes folder in Explorer"><span class="sb-ico" data-icon="folder"></span><span>Notes folder</span></button>
+        <button id="open-settings" class="sb-link" title="Settings (Ctrl+,)"><span class="sb-ico" data-icon="sliders"></span><span>Settings</span></button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main id="main">
+      <header id="toolbar" class="drag">
+        <div class="tb-left">
+          <button id="btn-sidebar" class="icon-btn" title="Hide sidebar (Ctrl+\)" data-icon="sidebar"></button>
+          <div class="tb-title">
+            <h1 id="view-title">All Notes</h1>
+            <span id="view-sub"></span>
+          </div>
+        </div>
+        <div class="tb-tools">
+          <label class="search" id="search-wrap">
+            <span class="search-ico" data-icon="search"></span>
+            <input id="search" type="search" placeholder="Search in notes" spellcheck="false" autocomplete="off" />
+            <kbd>Ctrl F</kbd>
+          </label>
+          <button id="btn-palette" class="icon-btn" title="Go to note by title (Ctrl+K)" data-icon="jump"></button>
+          <button id="btn-sort" class="icon-btn" title="Sort" data-icon="sort"></button>
+          <button id="btn-layout" class="icon-btn" title="Grid / list" data-icon="list"></button>
+          <button id="btn-ai" class="icon-btn" title="Assistant (Ctrl+J)" data-icon="sparkle" hidden></button>
+          <button id="btn-new" class="icon-btn solid" title="New note (Ctrl+N)" data-icon="plus"></button>
+        </div>
+      </header>
+      <div id="scroll">
+        <section id="content"></section>
+        <div id="empty" hidden></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Quick Look -->
+  <div id="ql-scrim" hidden></div>
+  <section id="ql" role="dialog" aria-modal="true" aria-label="Note" hidden>
+    <header class="ql-head" id="ql-head">
+      <div class="ql-side left">
+        <button id="ql-close" class="traffic icon-btn tiny" title="Close (Esc)" aria-label="Close" data-icon="close"></button>
+      </div>
+      <div class="seg" id="seg-mode" role="tablist">
+        <button data-mode="write" title="Write — markdown turns into formatting as you type">Write</button>
+        <button data-mode="source" title="See and edit the raw markdown">Markdown</button>
+      </div>
+      <div class="ql-side right">
+        <button id="ql-ai" class="icon-btn" title="Ask the assistant about this note (Ctrl+J)" data-icon="sparkle" hidden></button>
+        <button id="ql-find" class="icon-btn" title="Find in note (Ctrl+F)" data-icon="search"></button>
+        <button id="ql-pin" class="icon-btn" title="Pin (Ctrl+Shift+P)" data-icon="pin"></button>
+        <button id="ql-export" class="icon-btn" title="Export" data-icon="export"></button>
+        <button id="ql-del" class="icon-btn" title="Delete — moves to Recycle Bin" data-icon="trash"></button>
+        <button id="ql-full" class="icon-btn" title="Full screen (F11)" data-icon="expand"></button>
+      </div>
+    </header>
+
+    <div class="ql-find" id="ql-findbar" hidden>
+      <input id="find-input" placeholder="Find in note" spellcheck="false" autocomplete="off" />
+      <span id="find-count">0</span>
+      <button id="find-prev" class="icon-btn tiny" title="Previous (Shift+Enter)" data-icon="up"></button>
+      <button id="find-next" class="icon-btn tiny" title="Next (Enter)" data-icon="down"></button>
+      <button id="find-close" class="icon-btn tiny" title="Close (Esc)" data-icon="close"></button>
+    </div>
+
+    <div class="ql-body" id="ql-body" data-mode="write">
+      <div class="ql-titlewrap"><input id="ql-title" class="ql-title" placeholder="Title" spellcheck="true" autocomplete="off" /></div>
+      <div class="pane" id="pane-write"><div id="ed-host" class="md"></div></div>
+      <div class="pane" id="pane-src"><textarea id="ed" spellcheck="false" placeholder="Markdown"></textarea></div>
+    </div>
+
+    <footer class="ql-foot" id="ql-foot">
+      <span id="ql-stats"></span>
+      <span id="ql-status"></span>
+    </footer>
+  </section>
+
+  <!-- Assistant (optional; hidden until turned on in Settings) -->
+  <aside id="assistant" aria-label="Assistant" hidden>
+    <header class="ai-head drag">
+      <span class="ai-name"><span class="ai-mark" data-icon="sparkle"></span>Assistant</span>
+      <button id="ai-new" class="icon-btn tiny" title="Start a new conversation" data-icon="compose"></button>
+      <button id="ai-close" class="icon-btn tiny" title="Close (Ctrl+J)" data-icon="close"></button>
+    </header>
+    <div id="ai-log" class="ai-log" tabindex="-1"></div>
+    <div class="ai-compose">
+      <div id="ai-context" class="ai-context" hidden></div>
+      <div class="ai-box">
+        <textarea id="ai-input" rows="1" placeholder="Ask, or have a note written" spellcheck="true"></textarea>
+        <button id="ai-send" class="ai-send" title="Send (Enter)" aria-label="Send" data-icon="send"></button>
+      </div>
+      <p class="ai-fine" id="ai-fine"></p>
+    </div>
+  </aside>
+
+  <!-- Ctrl+K palette -->
+  <div id="palette" hidden>
+    <div class="pal-scrim"></div>
+    <div class="pal-box" role="dialog" aria-label="Go to note">
+      <div class="pal-input"><span data-icon="search"></span><input id="pal-q" placeholder="Go to note by title…" spellcheck="false" autocomplete="off" /><kbd>Esc</kbd></div>
+      <ul id="pal-list"></ul>
+      <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>Enter</kbd> open</span></div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div id="settings" hidden>
+    <div class="set-scrim"></div>
+    <div class="set-box" role="dialog" aria-modal="true" aria-label="Settings">
+      <header class="set-head">
+        <h2>Settings</h2>
+        <button id="set-close" class="traffic icon-btn tiny" title="Close (Esc)" aria-label="Close" data-icon="close"></button>
+      </header>
+      <div class="set-body">
+        <section class="set-sec">
+          <div class="set-row">
+            <div class="set-text">
+              <h3>Assistant</h3>
+              <p>Use your own Claude, ChatGPT or Gemini account to ask about your notes and have new ones written. It stays off, and nothing leaves this PC, until you turn it on.</p>
+            </div>
+            <button id="set-ai-on" class="switch" role="switch" aria-checked="false" aria-label="Use an assistant"></button>
+          </div>
+
+          <div id="set-ai" class="set-ai" hidden>
+            <div class="field">
+              <span class="field-label">Service</span>
+              <div class="seg wide" id="set-provider"></div>
+            </div>
+
+            <div class="field" id="f-base" hidden>
+              <label class="field-label" for="set-base">Server address</label>
+              <input id="set-base" class="input" placeholder="http://localhost:11434/v1" spellcheck="false" autocomplete="off" />
+              <p class="hint">Any server that speaks the OpenAI chat format, such as Ollama or LM Studio.</p>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="set-key">API key</label>
+              <div class="field-row">
+                <input id="set-key" class="input" type="password" placeholder="Paste your key" spellcheck="false" autocomplete="off" />
+                <button id="set-key-save" class="btn">Save key</button>
+              </div>
+              <p class="hint" id="set-key-hint"></p>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="set-model">Model</label>
+              <div class="field-row">
+                <input id="set-model" class="input" placeholder="Model name" spellcheck="false" autocomplete="off" />
+                <button id="set-model-pick" class="btn quiet">Choose…</button>
+              </div>
+              <p class="hint" id="set-model-hint"></p>
+            </div>
+
+            <p class="set-privacy" id="set-privacy"></p>
+          </div>
+        </section>
+
+        <section class="set-sec">
+          <div class="set-row">
+            <div class="set-text">
+              <h3>Notes folder</h3>
+              <p class="path" id="set-root"></p>
+            </div>
+            <button id="set-open-root" class="btn quiet">Open</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="menu" hidden></div>
+  <div id="toast" hidden></div>
+
+  <script src="../node_modules/marked/lib/marked.umd.js"></script>
+  <script src="../node_modules/dompurify/dist/purify.min.js"></script>
+  <script src="icons.js"></script>
+  <script src="markdown.js"></script>
+  <script src="vendor/editor.bundle.js"></script>
+  <script src="editor.js"></script>
+  <script src="quicklook.js"></script>
+  <script src="palette.js"></script>
+  <script src="app.js"></script>
+  <script src="settings.js"></script>
+  <script src="assistant.js"></script>
+</body>
+</html>
