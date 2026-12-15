@@ -9,9 +9,12 @@ const ai = require('./ai');
 if (process.env.NOTES_USERDATA) app.setPath('userData', path.resolve(process.env.NOTES_USERDATA));
 
 // Where the notes live. One .md file per note; sub-folders are folders.
+// Packaged builds run from read-only app.asar, so they use Documents instead.
 const NOTES_ROOT = path.resolve(
   process.env.NOTES_DIR ||
-    'C:\\Users\\N Shubh Chordia\\Desktop\\code stuff\\notes app\\notes_storeage'
+    (app.isPackaged
+      ? path.join(app.getPath('documents'), 'Notes')
+      : path.join(__dirname, 'notes_storeage'))
 );
 
 nativeTheme.themeSource = 'light'; // light mode only

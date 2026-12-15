@@ -32,7 +32,7 @@ The installer is written to `dist/`.
 
 ## Where notes are stored
 
-Notes are saved in a `notes_storeage` folder inside the project. Set the `NOTES_DIR` environment variable to use a different folder.
+When you run from source, notes are saved in a `notes_storeage` folder inside the project. The installed app saves them in `Documents\Notes`. Set the `NOTES_DIR` environment variable to use a different folder.
 
 ## Privacy
 
